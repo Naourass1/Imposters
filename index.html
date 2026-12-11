@@ -48,6 +48,7 @@ function vStats0(){
 ${rows.map(r=>`<tr><td>${esc(r.n)}</td><td>${r.g}</td><td>${r.p}</td><td>${r.c}</td><td><b>${r.p?Math.round(r.r*100)+'%':'–'}</b></td><td>${r.w}</td></tr>`).join('')}</table>
 <button class="btn alt" data-a=reset>${window.rc?'اضغط مرة أخرى لحذف كل الإحصائيات':'مسح كل الإحصائيات'}</button></div>`}
 
+function cancelBtn(){return `<button class="btn alt" data-a=cm>${window.cm?'اضغط مرة أخرى للتأكيد (لن تُحفظ هذه المباراة)':'إلغاء المباراة والبدء من جديد'}</button>`}
 function vPlay(){
  if(!m){
   if(players.length<3)return `<div class=card><h2>أضف اللاعبين أولًا</h2><p>تحتاج إلى 3 أسماء على الأقل في تبويب اللاعبون.</p></div>`;
@@ -61,15 +62,15 @@ function vPlay(){
  if(m.phase=='vote'){
   if(!voter){const left=alive.filter(p=>!m.cur[p]);
    return `<div class=card><h2>التصويت</h2><p>اضغط على اسمك ثم اختر حتى ${m.k}. متبقٍ ${left.length} للتصويت.</p>
-<div class=chips>${alive.map(p=>chip(p,false,'who',m.cur[p]?'done':'')).join('')}</div></div>`}
+<div class=chips>${alive.map(p=>chip(p,false,'who',m.cur[p]?'done':'')).join('')}</div>${cancelBtn()}</div>`}
   return `<div class=card><h2>${esc(voter)}، من هو المحتال؟</h2><p>اختر ${m.k>1?'من 1 إلى '+m.k:'واحدًا'}. يمكنك التصويت لنفسك.</p>
 <div class=chips>${alive.map(p=>chip(p,ballot.includes(p),'pick')).join('')}</div>
-<button class=btn data-a=submit ${ballot.length?'':'disabled'}>تأكيد التصويت</button><button class="btn alt" data-a=cancel>رجوع</button></div>`}
+<button class=btn data-a=submit ${ballot.length?'':'disabled'}>تأكيد التصويت</button><button class="btn alt" data-a=cancel>رجوع</button>${cancelBtn()}</div>`}
  const l=m.last,rk=[...l.alive].sort((a,b)=>l.tally[b]-l.tally[a]),known=m.imps.length>=m.k;
  const ban=m.done?`<div class="ban ${l.v=='imps'?'i':'p'}">${l.v=='imps'?'فاز المحتالون':'فاز اللاعبون'}</div>`:'';
  const msg=l.top.length?`الأكثر أصواتًا: ${l.top.map(esc).join('، ')}`:'تعادل في الأصوات: لا أحد كُشف.';
  const list=`<div class=card><h2>نتيجة التصويت</h2><p>${msg}</p>${rk.map(p=>`<div class=rk><span>${esc(p)}${l.top.includes(p)?'<span class=tag>الأكثر أصواتًا</span>':''}${m.done&&m.imps.includes(p)?'<span class="tag imp">محتال</span>':''}</span><b>${l.tally[p]}</b></div>`).join('')}</div>`;
- if(!known)return list+`<div class=card id=pick style="border:2px solid var(--red)"><h2>${m.k>1?'أدخل أسماء المحتالين':'أدخل اسم المحتال'}</h2><p>اختر ${m.k>1?m.k+' أسماء':'اسمًا واحدًا'} ثم اعرض النتيجة.</p><div class=chips>${m.act.map(p=>chip(p,ip.includes(p),'ipick')).join('')}</div><button class=btn data-a=reveal ${ip.length==m.k?'':'disabled'}>اعرض النتيجة</button></div>`;
+ if(!known)return list+`<div class=card id=pick style="border:2px solid var(--red)"><h2>${m.k>1?'أدخل أسماء المحتالين':'أدخل اسم المحتال'}</h2><p>اختر ${m.k>1?m.k+' أسماء':'اسمًا واحدًا'} ثم اعرض النتيجة.</p><div class=chips>${m.act.map(p=>chip(p,ip.includes(p),'ipick')).join('')}</div><button class=btn data-a=reveal ${ip.length==m.k?'':'disabled'}>اعرض النتيجة</button>${cancelBtn()}</div>`;
  return ban+list+(m.done?`<div class=card><p>المحتالون: ${m.imps.map(esc).join('، ')}</p><button class=btn data-a=new>مباراة جديدة</button></div>`:`<div class=card><p>لم تنتهِ المباراة بعد.</p><button class=btn data-a=next>الجولة التالية</button></div>`)}
 
 function vBackup(){return `<div class=card><h2>نسخة احتياطية</h2><p>صدّر بياناتك واحفظ النص في ملاحظات هاتفك أو أرسله لنفسك. للاسترجاع الصق النص هنا واضغط استيراد.</p>
@@ -103,7 +104,7 @@ function add(){const i=$('#nm');i.value.split(/[,،]/).map(s=>s.trim()).filter(B
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,n=b.dataset.n;
  const tg=(arr,x,max)=>{const i=arr.indexOf(x);if(i>=0)arr.splice(i,1);else if(!max||arr.length<max)arr.push(x)};
- if(a!='reset')window.rc=0;if(a=='tab')tab=n;
+ if(a!='reset')window.rc=0;if(a!='cm')window.cm=0;if(a=='tab')tab=n;
  else if(a=='add'){add();save()}
  else if(a=='del'){players=players.filter(p=>p!=n);save()}
  else if(a=='act'){su.act=su.act||[...players];tg(su.act,n)}
@@ -114,6 +115,7 @@ document.addEventListener('click',e=>{
  else if(a=='pick')tg(ballot,n,m.k);
  else if(a=='cancel'){voter=null;ballot=[]}
  else if(a=='submit'){m.cur[voter]=[...ballot];m.log.push({v:voter,t:[...ballot]});voter=null;ballot=[];if(m.act.filter(p=>!m.ej.includes(p)).every(p=>m.cur[p]))finish();save()}
+ else if(a=='cm'){if(window.cm){m=null;voter=null;ballot=[];ip=[];window.cm=0;save()}else window.cm=1}
  else if(a=='hr')hr=hr===+n?null:+n;
  else if(a=='exp'){bk=JSON.stringify({players,stats,hist});bmsg='انسخ النص أدناه واحفظه.';try{navigator.clipboard.writeText(bk).then(()=>{bmsg='تم النسخ. الصق النص في مكان آمن.';render()},()=>{})}catch{}}
  else if(a=='imp'){try{const d=JSON.parse($('#bk').value);if(!d||typeof d.stats!='object')throw 0;stats=d.stats;if(Array.isArray(d.hist))hist=d.hist;if(Array.isArray(d.players))players=d.players.filter(x=>typeof x=='string');bk='';bmsg='تم الاستيراد.';save()}catch{bk=$('#bk').value;bmsg='النص غير صالح.'}}
